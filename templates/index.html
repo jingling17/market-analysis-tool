@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>市场数据分析工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/templates/static/style.css">
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            background-color: #343a40;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            color: white;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-header {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+            border-radius: 10px 10px 0 0;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+        }
+        .btn-primary:hover {
+            background-color: #0069d9;
+            border-color: #0062cc;
+        }
+        .alert {
+            border-radius: 10px;
+        }
+        .chart-container {
+            height: 400px;
+            margin-bottom: 20px;
+        }
+        .nav-tabs .nav-link {
+            color: #495057;
+        }
+        .nav-tabs .nav-link.active {
+            color: #007bff;
+            font-weight: bold;
+        }
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .badge {
+            font-size: 0.9em;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .loading-spinner {
+            width: 3rem;
+            height: 3rem;
+        }
+        .file-upload-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        .file-upload-input {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: calc(1.5em + 0.75rem + 2px);
+            margin: 0;
+            opacity: 0;
+        }
+        .file-upload-text {
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            z-index: 1;
+            height: calc(1.5em + 0.75rem + 2px);
+            padding: 0.375rem 0.75rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: #495057;
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+            display: flex;
+            align-items: center;
+        }
+        .file-upload-text i {
+            margin-right: 8px;
+        }
+        .file-upload-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            z-index: 3;
+            height: calc(1.5em + 0.75rem + 2px);
+        }
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .step {
+            text-align: center;
+            flex: 1;
+            position: relative;
+        }
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #e9ecef;
+            color: #6c757d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+        }
+        .step.active .step-number {
+            background-color: #007bff;
+            color: white;
+        }
+        .step.completed .step-number {
+            background-color: #28a745;
+            color: white;
+        }
+        .step-title {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        .step.active .step-title {
+            color: #007bff;
+            font-weight: bold;
+        }
+        .step.completed .step-title {
+            color: #28a745;
+        }
+        .step-line {
+            position: absolute;
+            top: 15px;
+            width: 100%;
+            height: 2px;
+            background-color: #e9ecef;
+            left: 50%;
+            z-index: -1;
+        }
+        .step:last-child .step-line {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">市场数据分析工具</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#upload-section">数据上传</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#cleaning-section">数据清洗</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#analysis-section">数据分析</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 加载遮罩层 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-border loading-spinner text-light" role="status">
+            <span class="visually-hidden">加载中...</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 步骤指示器 -->
+        <div class="step-indicator mb-4">
+            <div class="step active" id="step1">
+                <div class="step-number">1</div>
+                <div class="step-title">数据上传</div>
+                <div class="step-line"></div>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-number">2</div>
+                <div class="step-title">数据清洗</div>
+                <div class="step-line"></div>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-number">3</div>
+                <div class="step-title">数据分析</div>
+            </div>
+        </div>
+
+        <!-- 全局消息提示区 -->
+        <div id="alert-container" class="mb-4"></div>
+
+        <!-- 数据上传部分 -->
+        <section id="upload-section" class="mb-5">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-cloud-upload me-2"></i>数据上传</h5>
+                    <span class="badge bg-primary">步骤 1</span>
+                </div>
+                <div class="card-body">
+                    <form id="upload-form" enctype="multipart/form-data">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="platform" class="form-label">销售平台</label>
+                                <select class="form-select" id="platform" name="platform" required>
+                                    <option value="">请选择平台</option>
+                                    <option value="天猫">天猫</option>
+                                    <option value="京东">京东</option>
+                                    <option value="拼多多">拼多多</option>
+                                    <option value="抖音">抖音</option>
+                                    <option value="快手">快手</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="time_period" class="form-label">时间段</label>
+                                <select class="form-select" id="time_period" name="time_period" required>
+                                    <option value="">请选择时间段</option>
+                                    <optgroup label="2023年">
+                                        <option value="2023年1月">1月</option>
+                                        <option value="2023年2月">2月</option>
+                                        <option value="2023年3月">3月</option>
+                                        <option value="2023年4月">4月</option>
+                                        <option value="2023年5月">5月</option>
+                                        <option value="2023年6月">6月</option>
+                                        <option value="2023年7月">7月</option>
+                                        <option value="2023年8月">8月</option>
+                                        <option value="2023年9月">9月</option>
+                                        <option value="2023年10月">10月</option>
+                                        <option value="2023年11月">11月</option>
+                                        <option value="2023年12月">12月</option>
+                                    </optgroup>
+                                    <optgroup label="2022年">
+                                        <option value="2022年1月">1月</option>
+                                        <option value="2022年2月">2月</option>
+                                        <option value="2022年3月">3月</option>
+                                        <option value="2022年4月">4月</option>
+                                        <option value="2022年5月">5月</option>
+                                        <option value="2022年6月">6月</option>
+                                        <option value="2022年7月">7月</option>
+                                        <option value="2022年8月">8月</option>
+                                        <option value="2022年9月">9月</option>
+                                        <option value="2022年10月">10月</option>
+                                        <option value="2022年11月">11月</option>
+                                        <option value="2022年12月">12月</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="file" class="form-label">Excel文件</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" class="file-upload-input" id="file" name="file" accept=".xlsx, .xls" required>
+                                <div class="file-upload-text">
+                                    <i class="bi bi-file-earmark-excel"></i>
+                                    <span id="file-name">选择Excel文件</span>
+                                </div>
+                                <button type="button" class="btn btn-primary file-upload-btn">浏览</button>
+                            </div>
+                            <div class="form-text">请上传包含商品名称、商品链接、零售额、零售量、成交均价、品牌等信息的Excel文件。</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-cloud-upload me-2"></i> 上传数据
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">已上传数据集</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>平台</th>
+                                    <th>时间段</th>
+                                    <th>数据量</th>
+                                    <th>上传时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataset-list">
+                                <!-- 数据集列表将通过JavaScript动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-datasets" class="alert alert-info mt-3 d-none">
+                        <i class="bi bi-info-circle"></i> 暂无上传的数据集，请先上传数据。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 数据清洗部分 -->
+        <section id="cleaning-section" class="mb-5">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-filter-circle me-2"></i>数据清洗</h5>
+                    <span class="badge bg-info">步骤 2</span>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info mb-4">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <strong>提示：</strong> 数据清洗可以帮助您过滤掉不需要的商品数据，提高分析结果的准确性。
+                    </div>
+                    
+                    <form id="cleaning-form">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">选择需要清洗的数据集</label>
+                            <div id="dataset-checkboxes" class="row">
+                                <!-- 数据集复选框将通过JavaScript动态加载 -->
+                            </div>
+                            <div id="no-datasets-cleaning" class="alert alert-warning mt-3 d-none">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i> 暂无可清洗的数据集，请先上传数据。
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="keywords" class="form-label fw-bold">过滤关键词</label>
+                            <div class="input-group mb-2">
+                                <span class="input-group-text"><i class="bi bi-funnel"></i></span>
+                                <textarea class="form-control" id="keywords" name="keywords" rows="3" placeholder="输入多个关键词，用逗号分隔，例如：样品,赠品,非卖品"></textarea>
+                            </div>
+                            <div class="form-text">包含这些关键词的商品将被过滤掉。常见的无效数据关键词：样品、赠品、非卖品、测试等。</div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-info btn-lg w-100">
+                            <i class="bi bi-filter me-2"></i> 执行数据清洗
+                        </button>
+                    </form>
+
+                    <div id="cleaning-results" class="mt-4 d-none">
+                        <h6 class="border-bottom pb-2 mb-3">清洗结果统计</h6>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>平台</th>
+                                        <th>时间段</th>
+                                        <th>原始数据量</th>
+                                        <th>清洗后数据量</th>
+                                        <th>过滤数量</th>
+                                        <th>过滤比例</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cleaning-results-list">
+                                    <!-- 清洗结果将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 数据分析部分 -->
+        <section id="analysis-section" class="mb-5">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">数据分析</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs mb-4" id="analysisTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="market-tab" data-bs-toggle="tab" data-bs-target="#market-content" type="button" role="tab">整体市场分析</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="price-tab" data-bs-toggle="tab" data-bs-target="#price-content" type="button" role="tab">价位段分析</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="brand-tab" data-bs-toggle="tab" data-bs-target="#brand-content" type="button" role="tab">品牌分析</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="analysisTabsContent">
+                        <!-- 整体市场分析 -->
+                        <div class="tab-pane fade show active" id="market-content" role="tabpanel">
+                            <form id="market-analysis-form">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">选择时间段</label>
+                                        <div id="time-period-checkboxes-market" class="row">
+                                            <!-- 时间段复选框将通过JavaScript动态加载 -->
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">选择平台</label>
+                                        <div id="platform-checkboxes-market" class="row">
+                                            <!-- 平台复选框将通过JavaScript动态加载 -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-graph-up"></i> 分析市场数据
+                                </button>
+                            </form>
+
+                            <div id="market-results" class="mt-4 d-none">
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">整体市场数据</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-hover">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>时间段</th>
+                                                                <th>平台</th>
+                                                                <th>零售额</th>
+                                                                <th>零售量</th>
+                                                                <th>成交均价</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="market-overview-list">
+                                                            <!-- 市场概览数据将通过JavaScript动态加载 -->
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">零售额趋势</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="sales-chart" class="chart-container"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">零售量趋势</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="volume-chart" class="chart-container"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">同比变化</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-hover">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>对比时间段</th>
+                                                                <th>平台</th>
+                                                                <th>零售额变化</th>
+                                                                <th>零售量变化</th>
+                                                                <th>成交均价变化</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="market-changes-list">
+                                                            <!-- 市场变化数据将通过JavaScript动态加载 -->
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 价位段分析 -->
+                        <div class="tab-pane fade" id="price-content" role="tabpanel">
+                            <form id="price-analysis-form">
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">选择时间段</label>
+                                        <div id="time-period-checkboxes-price" class="row">
+                                            <!-- 时间段复选框将通过JavaScript动态加载 -->
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">选择平台</label>
+                                        <div id="platform-checkboxes-price" class="row">
+                                            <!-- 平台复选框将通过JavaScript动态加载 -->
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">价格区间</label>
+                                        <div id="price-ranges">
+                                            <div class="price-range-item row mb-2">
+                                                <div class="col-5">
+                                                    <input type="number" class="form-control price-min" placeholder="最小值" min="0" required>
+                                                </div>
+                                                <div class="col-5">
+                                                    <input type="number" class="form-control price-max" placeholder="最大值" min="0" required>
+                                                </div>
+                                                <div class="col-2">
+                                                    <button type="button" class="btn btn-danger remove-price-range">
+                                                        <i class="bi bi-dash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button type="button" id="add-price-range" class="btn btn-sm btn-secondary mt-2">
+                                            <i class="bi bi-plus"></i> 添加价格区间
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-bar-chart"></i> 分析价位段数据
+                                </button>
+                            </form>
+
+                            <div id="price-results" class="mt-4 d-none">
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">价位段分布</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <ul class="nav nav-pills mb-3" id="price-platform-tabs" role="tablist">
+                                                    <!-- 平台标签页将通过JavaScript动态加载 -->
+                                                </ul>
+                                                <div class="tab-content" id="price-platform-content">
+                                                    <!-- 平台价位段内容将通过JavaScript动态加载 -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">价位段占比变化</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-hover">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>对比时间段</th>
+                                                                <th>平台</th>
+                                                                <th>价格区间</th>
+                                                                <th>零售额占比变化</th>
+                                                                <th>零售量占比变化</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="price-changes-list">
+                                                            <!-- 价位段变化数据将通过JavaScript动态加载 -->
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 品牌分析 -->
+                        <div class="tab-pane fade" id="brand-content" role="tabpanel">
+                            <form id="brand-analysis-form">
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">选择时间段</label>
+                                        <div id="time-period-checkboxes-brand" class="row">
+                                            <!-- 时间段复选框将通过JavaScript动态加载 -->
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">选择平台</label>
+                                        <div id="platform-checkboxes-brand" class="row">
+                                            <!-- 平台复选框将通过JavaScript动态加载 -->
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">价格区间（可选）</label>
+                                        <div id="price-ranges-brand">
+                                            <div class="price-range-item row mb-2">
+                                                <div class="col-5">
+                                                    <input type="number" class="form-control price-min" placeholder="最小值" min="0">
+                                                </div>
+                                                <div class="col-5">
+                                                    <input type="number" class="form-control price-max" placeholder="最大值" min="0">
+                                                </div>
+                                                <div class="col-2">
+                                                    <button type="button" class="btn btn-danger remove-price-range">
+                                                        <i class="bi bi-dash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button type="button" id="add-price-range-brand" class="btn btn-sm btn-secondary mt-2">
+                                            <i class="bi bi-plus"></i> 添加价格区间
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-pie-chart"></i> 分析品牌数据
+                                </button>
+                            </form>
+
+                            <div id="brand-results" class="mt-4 d-none">
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">TOP10品牌占比</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <ul class="nav nav-pills mb-3" id="brand-platform-tabs" role="tablist">
+                                                    <!-- 平台标签页将通过JavaScript动态加载 -->
+                                                </ul>
+                                                <div class="tab-content" id="brand-platform-content">
+                                                    <!-- 平台品牌内容将通过JavaScript动态加载 -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">品牌占比变化</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-hover">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>对比时间段</th>
+                                                                <th>平台</th>
+                                                                <th>品牌</th>
+                                                                <th>零售额占比变化</th>
+                                                                <th>零售量占比变化</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="brand-changes-list">
+                                                            <!-- 品牌变化数据将通过JavaScript动态加载 -->
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4" id="brand-price-section">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light text-dark">
+                                                <h6 class="mb-0">品牌价位段分析</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <ul class="nav nav-pills mb-3" id="brand-price-tabs" role="tablist">
+                                                    <!-- 价位段标签页将通过JavaScript动态加载 -->
+                                                </ul>
+                                                <div class="tab-content" id="brand-price-content">
+                                                    <!-- 价位段品牌内容将通过JavaScript动态加载 -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 加载中提示 -->
+        <div id="loading" class="loading">
+            <div class="spinner-border loading-spinner text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+            <p class="mt-3">数据处理中，请稍候...</p>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">市场数据分析工具 &copy; 2023</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // 全局变量
+        let datasets = [];
+        let timePeriods = new Set();
+        let platforms = new Set();
+        let currentStep = 1; // 当前步骤
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载已上传的数据集
+            loadDatasets();
+
+            // 表单提交事件
+            document.getElementById('upload-form').addEventListener('submit', uploadData);
+            document.getElementById('cleaning-form').addEventListener('submit', cleanData);
+            document.getElementById('market-analysis-form').addEventListener('submit', analyzeMarket);
+            document.getElementById('price-analysis-form').addEventListener('submit', analyzePrice);
+            document.getElementById('brand-analysis-form').addEventListener('submit', analyzeBrand);
+
+            // 添加价格区间按钮
+            document.getElementById('add-price-range').addEventListener('click', addPriceRange);
+            document.getElementById('add-price-range-brand').addEventListener('click', addPriceRangeBrand);
+
+            // 初始化价格区间删除按钮
+            document.querySelectorAll('.remove-price-range').forEach(btn => {
+                btn.addEventListener('click', removePriceRange);
+            });
+            
+            // 文件上传美化
+            const fileInput = document.getElementById('file');
+            const fileNameDisplay = document.getElementById('file-name');
+            const fileUploadBtn = document.querySelector('.file-upload-btn');
+            
+            // 点击浏览按钮时触发文件选择
+            fileUploadBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // 文件选择后更新显示的文件名
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length > 0) {
+                    fileNameDisplay.textContent = fileInput.files[0].name;
+                    fileNameDisplay.classList.add('text-primary');
+                } else {
+                    fileNameDisplay.textContent = '选择Excel文件';
+                    fileNameDisplay.classList.remove('text-primary');
+                }
+            });
+            
+            // 导航链接点击事件
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    const targetId = this.getAttribute('href');
+                    if (targetId.startsWith('#')) {
+                        e.preventDefault();
+                        document.querySelector(targetId).scrollIntoView({ behavior: 'smooth' });
+                        
+                        // 更新导航活动状态
+                        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                        this.classList.add('active');
+                        
+                        // 更新步骤指示器
+                        updateStepIndicator(targetId);
+                    }
+                });
+            });
+        });
+        
+        // 更新步骤指示器
+        function updateStepIndicator(targetId) {
+            let step = 1;
+            if (targetId === '#cleaning-section') step = 2;
+            else if (targetId === '#analysis-section') step = 3;
+            
+            // 更新当前步骤
+            currentStep = step;
+            
+            // 更新步骤指示器样式
+            for (let i = 1; i <= 3; i++) {
+                const stepElement = document.getElementById(`step${i}`);
+                if (i < step) {
+                    stepElement.classList.remove('active');
+                    stepElement.classList.add('completed');
+                } else if (i === step) {
+                    stepElement.classList.add('active');
+                    stepElement.classList.remove('completed');
+                } else {
+                    stepElement.classList.remove('active', 'completed');
+                }
+            }
+        }
+
+        // 显示提示消息
+        function showAlert(message, type = 'success') {
+            const alertContainer = document.getElementById('alert-container');
+            // 清除之前的提示
+            alertContainer.innerHTML = '';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : type === 'danger' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            alertContainer.appendChild(alertDiv);
+
+            // 5秒后自动关闭
+            setTimeout(() => {
+                alertDiv.classList.remove('show');
+                setTimeout(() => alertDiv.remove(), 500);
+            }, 5000);
+            
+            // 滚动到提示消息
+            alertDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // 显示/隐藏加载中提示
+        function toggleLoading(show) {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            if (show) {
+                loadingOverlay.style.display = 'flex';
+                document.body.style.overflow = 'hidden'; // 防止滚动
+            } else {
+                loadingOverlay.style.display = 'none';
+                document.body.style.overflow = ''; // 恢复滚动
+            }
+        }
+
+        // 加载已上传的数据集
+        function loadDatasets() {
+            toggleLoading(true);
+            fetch('/api/datasets', {
+                method: 'GET'
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                datasets = data.datasets || [];
+                updateDatasetList();
+                updateDatasetCheckboxes();
+                updateAnalysisFilters();
+                toggleLoading(false);
+                
+                // 如果有数据集，自动进入下一步
+                if (datasets.length > 0 && currentStep === 1) {
+                    // 显示成功提示
+                    showAlert('数据集加载成功！您可以继续进行数据清洗或分析。', 'success');
+                    updateStepIndicator(2);
+                }
+            })
+            .catch(error => {
+                console.error('Error loading datasets:', error);
+                showAlert('加载数据集失败，请刷新页面重试。', 'danger');
+                toggleLoading(false);
+            });
+        }
+
+        // 更新数据集列表
+        function updateDatasetList() {
+            const datasetList = document.getElementById('dataset-list');
+            const noDatasets = document.getElementById('no-datasets');
+
+            if (datasets.length === 0) {
+                datasetList.innerHTML = '';
+                noDatasets.classList.remove('d-none');
+                return;
+            }
+
+            noDatasets.classList.add('d-none');
+            datasetList.innerHTML = '';
+
+            datasets.forEach(dataset => {
+                const row = document.createElement('tr');
+                const uploadTime = new Date(dataset.upload_time).toLocaleString();
+                row.innerHTML = `
+                    <td><span class="badge bg-secondary">${dataset.platform}</span></td>
+                    <td>${dataset.time_period}</td>
+                    <td><span class="badge bg-primary">${dataset.count.toLocaleString()}</span> 条</td>
+                    <td><small class="text-muted">${uploadTime}</small></td>
+                    <td>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button class="btn btn-outline-primary view-dataset" data-platform="${dataset.platform}" data-time="${dataset.time_period}" title="查看详情">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-outline-danger delete-dataset" data-platform="${dataset.platform}" data-time="${dataset.time_period}" title="删除数据集">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                datasetList.appendChild(row);
+
+                // 更新时间段和平台集合
+                timePeriods.add(dataset.time_period);
+                platforms.add(dataset.platform);
+            });
+
+            // 添加删除数据集事件
+            document.querySelectorAll('.delete-dataset').forEach(btn => {
+                btn.addEventListener('click', deleteDataset);
+            });
+            
+            // 添加查看数据集详情事件
+            document.querySelectorAll('.view-dataset').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const platform = this.getAttribute('data-platform');
+                    const time = this.getAttribute('data-time');
+                    showAlert(`数据集预览功能正在开发中...<br>平台: ${platform}, 时间段: ${time}`, 'info');
+                });
+            });
+        }
+
+        // 更新数据集复选框
+        function updateDatasetCheckboxes() {
+            const checkboxesContainer = document.getElementById('dataset-checkboxes');
+            const noDatasetsCleaning = document.getElementById('no-datasets-cleaning');
+
+            if (datasets.length === 0) {
+                checkboxesContainer.innerHTML = '';
+                noDatasetsCleaning.classList.remove('d-none');
+                return;
+            }
+
+            noDatasetsCleaning.classList.add('d-none');
+            checkboxesContainer.innerHTML = '';
+
+            datasets.forEach(dataset => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-3';
+                col.innerHTML = `
+                    <div class="form-check form-check-inline bg-light p-2 rounded border w-100 shadow-sm">
+                        <input class="form-check-input" type="checkbox" id="dataset-${dataset.platform}-${dataset.time_period}" 
+                               name="datasets" value="${dataset.platform}_${dataset.time_period}">
+                        <label class="form-check-label d-flex justify-content-between align-items-center w-100" for="dataset-${dataset.platform}-${dataset.time_period}">
+                            <span>
+                                <span class="badge bg-secondary me-1">${dataset.platform}</span>
+                                <small>${dataset.time_period}</small>
+                            </span>
+                            <span class="badge bg-primary">${dataset.count.toLocaleString()}条</span>
+                        </label>
+                    </div>
+                `;
+                checkboxesContainer.appendChild(col);
+            });
+            
+            // 添加全选/取消全选按钮
+            if (datasets.length > 0) {
+                const controlRow = document.createElement('div');
+                controlRow.className = 'row mb-3';
+                controlRow.innerHTML = `
+                    <div class="col-12">
+                        <button type="button" class="btn btn-sm btn-outline-primary me-2" id="select-all-datasets">
+                            <i class="bi bi-check-all"></i> 全选
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="deselect-all-datasets">
+                            <i class="bi bi-x-lg"></i> 取消全选
+                        </button>
+                    </div>
+                `;
+                checkboxesContainer.parentNode.insertBefore(controlRow, checkboxesContainer);
+                
+                // 添加全选/取消全选事件
+                document.getElementById('select-all-datasets').addEventListener('click', function() {
+                    document.querySelectorAll('#dataset-checkboxes input[type="checkbox"]').forEach(cb => {
+                        cb.checked = true;
+                    });
+                });
+                
+                document.getElementById('deselect-all-datasets').addEventListener('click', function() {
+                    document.querySelectorAll('#dataset-checkboxes input[type="checkbox"]').forEach(cb => {
+                        cb.checked = false;
+                    });
+                });
+            }
+        }
+
+        // 更新分析筛选条件
+        function updateAnalysisFilters() {
+            // 更新时间段复选框
+            updateTimeCheckboxes('time-period-checkboxes-market', 'market');
+            updateTimeCheckboxes('time-period-checkboxes-price', 'price');
+            updateTimeCheckboxes('time-period-checkboxes-brand', 'brand');
+
+            // 更新平台复选框
+            updatePlatformCheckboxes('platform-checkboxes-market', 'market');
+            updatePlatformCheckboxes('platform-checkboxes-price', 'price');
+            updatePlatformCheckboxes('platform-checkboxes-brand', 'brand');
+        }
+
+        // 更新时间段复选框
+        function updateTimeCheckboxes(containerId, prefix) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            // 按年份分组时间段
+            const timesByYear = {};
+            Array.from(timePeriods).forEach(time => {
+                const year = time.substring(0, 5); // 提取年份，如"2023年"
+                if (!timesByYear[year]) {
+                    timesByYear[year] = [];
+                }
+                timesByYear[year].push(time);
+            });
+
+            // 按年份排序
+            const sortedYears = Object.keys(timesByYear).sort().reverse();
+
+            // 为每个年份创建一个分组
+            sortedYears.forEach(year => {
+                // 创建年份标题
+                const yearHeader = document.createElement('div');
+                yearHeader.className = 'col-12 mt-2 mb-1';
+                yearHeader.innerHTML = `<h6 class="text-primary">${year}</h6>`;
+                container.appendChild(yearHeader);
+
+                // 排序该年份下的所有月份
+                timesByYear[year].sort().forEach(time => {
+                    const col = document.createElement('div');
+                    col.className = 'col-md-3 mb-2';
+                    col.innerHTML = `
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="${prefix}-time-${time}" 
+                                   name="time_periods" value="${time}">
+                            <label class="form-check-label" for="${prefix}-time-${time}">
+                                ${time.substring(5)} <!-- 只显示月份部分 -->
+                            </label>
+                        </div>
+                    `;
+                    container.appendChild(col);
+                });
+            });
+        }
+
+        // 更新平台复选框
+        function updatePlatformCheckboxes(containerId, prefix) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            Array.from(platforms).sort().forEach(platform => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-2';
+                col.innerHTML = `
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="${prefix}-platform-${platform}" 
+                               name="platforms" value="${platform}">
+                        <label class="form-check-label" for="${prefix}-platform-${platform}">
+                            ${platform}
+                        </label>
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        }
+
+        // 上传数据
+        function uploadData(event) {
+            event.preventDefault();
+            
+            // 表单验证
+            const form = document.getElementById('upload-form');
+            const fileInput = document.getElementById('file');
+            const platformInput = document.getElementById('platform');
+            const timePeriodInput = document.getElementById('time_period');
+            
+            // 检查文件是否已选择
+            if (fileInput.files.length === 0) {
+                showAlert('请选择要上传的Excel文件', 'warning');
+                fileInput.focus();
+                return;
+            }
+            
+            // 检查文件类型
+            const fileName = fileInput.files[0].name;
+            if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xls')) {
+                showAlert('请上传Excel文件（.xlsx或.xls格式）', 'warning');
+                return;
+            }
+            
+            // 检查平台和时间段
+            if (!platformInput.value.trim()) {
+                showAlert('请选择销售平台', 'warning');
+                platformInput.focus();
+                return;
+            }
+            
+            if (!timePeriodInput.value.trim()) {
+                showAlert('请选择时间段', 'warning');
+                timePeriodInput.focus();
+                return;
+            }
+            
+            // 显示加载动画
+            toggleLoading(true);
+            showAlert('正在上传数据，请稍候...', 'info');
+
+            const formData = new FormData(form);
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    showAlert(data.error, 'danger');
+                } else {
+                    // 重置表单
+                    form.reset();
+                    document.getElementById('file-name').textContent = '选择Excel文件';
+                    document.getElementById('file-name').classList.remove('text-primary');
+                    
+                    // 显示成功消息
+                    showAlert('数据上传成功！您可以继续进行数据清洗或分析。', 'success');
+                    
+                    // 重新加载数据集列表
+                    loadDatasets();
+                    
+                    // 自动滚动到数据集列表
+                    document.getElementById('datasets-section').scrollIntoView({ behavior: 'smooth' });
+                    
+                    // 更新步骤指示器，进入下一步
+                    updateStepIndicator('#cleaning-section');
+                }
+                toggleLoading(false);
+            })
+            .catch(error => {
+                console.error('Error uploading data:', error);
+                showAlert('上传数据失败: ' + (error.message || '请检查文件格式并重试'), 'danger');
+                toggleLoading(false);
+            });
+        }
+
+        // 删除数据集
+        function deleteDataset() {
+            const platform = this.getAttribute('data-platform');
+            const time = this.getAttribute('data-time');
+            
+            // 创建自定义确认对话框
+            const confirmDialog = document.createElement('div');
+            confirmDialog.className = 'modal fade';
+            confirmDialog.id = 'deleteConfirmModal';
+            confirmDialog.setAttribute('tabindex', '-1');
+            confirmDialog.setAttribute('aria-labelledby', 'deleteConfirmModalLabel');
+            confirmDialog.setAttribute('aria-hidden', 'true');
+            
+            confirmDialog.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title" id="deleteConfirmModalLabel">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>确认删除
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>您确定要删除以下数据集吗？此操作无法撤销。</p>
+                            <div class="d-flex align-items-center p-3 bg-light rounded mb-3">
+                                <div>
+                                    <span class="badge bg-secondary me-2">${platform}</span>
+                                    <span class="text-muted">${time}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="bi bi-x-lg me-1"></i>取消
+                            </button>
+                            <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                                <i class="bi bi-trash me-1"></i>确认删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(confirmDialog);
+            
+            // 显示确认对话框
+            const modal = new bootstrap.Modal(confirmDialog);
+            modal.show();
+            
+            // 确认删除按钮点击事件
+            document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+                // 隐藏对话框
+                modal.hide();
+                
+                // 显示加载动画
+                toggleLoading(true);
+                showAlert('正在删除数据集，请稍候...', 'info');
+
+                fetch('/delete_dataset', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        platform: platform,
+                        time_period: time
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        showAlert(data.error, 'danger');
+                    } else {
+                        showAlert(`${platform} (${time}) 数据集已成功删除！`, 'success');
+                        loadDatasets(); // 重新加载数据集列表
+                    }
+                    toggleLoading(false);
+                    
+                    // 删除对话框元素
+                    setTimeout(() => {
+                        confirmDialog.remove();
+                    }, 500);
+                })
+                .catch(error => {
+                    console.error('Error deleting dataset:', error);
+                    showAlert('删除数据集失败: ' + (error.message || '请重试'), 'danger');
+                    toggleLoading(false);
+                    
+                    // 删除对话框元素
+                    setTimeout(() => {
+                        confirmDialog.remove();
+                    }, 500);
+                });
+            });
+            
+            // 对话框关闭时移除元素
+            confirmDialog.addEventListener('hidden.bs.modal', function() {
+                setTimeout(() => {
+                    confirmDialog.remove();
+                }, 500);
+            });
+        }
+
+        // 清洗数据
+        function cleanData(event) {
+            event.preventDefault();
+            
+            // 表单验证
+            const form = document.getElementById('cleaning-form');
+            const selectedDatasets = Array.from(form.querySelectorAll('input[name="datasets"]:checked')).map(cb => cb.value);
+            const keywordsInput = document.getElementById('keywords');
+            const keywords = keywordsInput.value.trim();
+
+            if (selectedDatasets.length === 0) {
+                showAlert('<i class="bi bi-exclamation-triangle-fill me-2"></i>请选择至少一个数据集进行清洗。', 'warning');
+                document.getElementById('dataset-checkboxes').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            if (!keywords) {
+                showAlert('<i class="bi bi-exclamation-triangle-fill me-2"></i>请输入至少一个过滤关键词。', 'warning');
+                keywordsInput.focus();
+                return;
+            }
+            
+            // 显示选中的数据集和关键词摘要
+            let datasetSummary = selectedDatasets.map(ds => {
+                const [platform, time] = ds.split('_');
+                return `<span class="badge bg-secondary me-1">${platform} (${time})</span>`;
+            }).join(' ');
+            
+            let keywordSummary = keywords.split(',').map(kw => {
+                return `<span class="badge bg-info text-dark me-1">${kw.trim()}</span>`;
+            }).join(' ');
+            
+            // 显示确认信息
+            showAlert(`
+                <h6 class="mb-2">准备清洗以下数据：</h6>
+                <div class="mb-2">数据集: ${datasetSummary}</div>
+                <div>关键词: ${keywordSummary}</div>
+                <div class="mt-2 text-muted"><small>正在处理，请稍候...</small></div>
+            `, 'info');
+            
+            // 显示加载动画
+            toggleLoading(true);
+
+            fetch('/data_cleaning', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    datasets: selectedDatasets,
+                    keywords: keywords
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    showAlert(`<i class="bi bi-exclamation-circle-fill me-2"></i>${data.error}`, 'danger');
+                } else {
+                    // 显示成功消息
+                    const keywordsCount = keywords.split(',').filter(k => k.trim()).length;
+                    showAlert(`
+                        <i class="bi bi-check-circle-fill me-2"></i>数据清洗成功！
+                        <div class="mt-2 small">
+                            <span class="badge bg-success me-1">${keywordsCount}</span> 个关键词已应用于
+                            <span class="badge bg-success me-1">${selectedDatasets.length}</span> 个数据集
+                        </div>
+                    `, 'success');
+                    
+                    // 显示清洗结果
+                    displayCleaningResults(data.results);
+                    
+                    // 重新加载数据集列表
+                    loadDatasets();
+                    
+                    // 更新步骤指示器，进入下一步
+                    updateStepIndicator('#analysis-section');
+                    
+                    // 滚动到清洗结果
+                    document.getElementById('cleaning-results').scrollIntoView({ behavior: 'smooth' });
+                }
+                toggleLoading(false);
+            })
+            .catch(error => {
+                console.error('Error cleaning data:', error);
+                showAlert(`<i class="bi bi-exclamation-triangle-fill me-2"></i>数据清洗失败: ${error.message || '请检查数据格式并重试'}`, 'danger');
+                toggleLoading(false);
+            });
+        }
+
+        // 显示清洗结果
+        function displayCleaningResults(results) {
+            const resultsContainer = document.getElementById('cleaning-results');
+            const resultsList = document.getElementById('cleaning-results-list');
+
+            resultsList.innerHTML = '';
+            
+            // 移除之前的标题（如果存在）
+            const existingTitle = resultsContainer.querySelector('.alert.alert-info');
+            if (existingTitle) {
+                existingTitle.remove();
+            }
+            
+            // 添加结果标题
+            const titleRow = document.createElement('div');
+            titleRow.className = 'alert alert-info mb-3';
+            titleRow.innerHTML = `
+                <h5 class="mb-2"><i class="bi bi-filter-circle me-2"></i>数据清洗结果摘要</h5>
+                <p class="mb-0">以下是各数据集的清洗结果，包括原始数据量、清洗后数据量和过滤数据量。</p>
+            `;
+            resultsContainer.insertBefore(titleRow, resultsList.parentNode.parentNode);
+
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                const removeRatio = ((result.removed_count / result.original_count) * 100).toFixed(2);
+                
+                // 根据过滤比例设置不同的颜色
+                let ratioClass = 'bg-success';
+                if (removeRatio > 50) {
+                    ratioClass = 'bg-danger';
+                } else if (removeRatio > 20) {
+                    ratioClass = 'bg-warning';
+                }
+
+                row.innerHTML = `
+                    <td><span class="badge bg-secondary">${result.platform}</span></td>
+                    <td>${result.time_period}</td>
+                    <td><span class="badge bg-light text-dark">${result.original_count.toLocaleString()}</span></td>
+                    <td><span class="badge bg-primary">${result.cleaned_count.toLocaleString()}</span></td>
+                    <td><span class="badge bg-info text-dark">${result.removed_count.toLocaleString()}</span></td>
+                    <td><span class="badge ${ratioClass}">${removeRatio}%</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary view-cleaned-data" data-platform="${result.platform}" data-time="${result.time_period}">
+                            <i class="bi bi-eye"></i> 查看
+                        </button>
+                    </td>
+                `;
+                resultsList.appendChild(row);
+            });
+        }
+            
+            // 添加查看清洗数据的事件
+            document.querySelectorAll('.view-cleaned-data').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const platform = this.getAttribute('data-platform');
+                    const time = this.getAttribute('data-time');
+                    showAlert(`清洗后数据预览功能正在开发中...<br>平台: ${platform}, 时间段: ${time}`, 'info');
+                });
+            });
+
+            resultsContainer.classList.remove('d-none');
+        }
+
+        // 添加价格区间
+        function addPriceRange() {
+            const container = document.getElementById('price-ranges');
+            const newItem = document.createElement('div');
+            newItem.className = 'price-range-item row mb-2';
+            newItem.innerHTML = `
+                <div class="col-5">
+                    <input type="number" class="form-control price-min" placeholder="最小值" min="0" required>
+                </div>
+                <div class="col-5">
+                    <input type="number" class="form-control price-max" placeholder="最大值" min="0" required>
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-danger remove-price-range">
+                        <i class="bi bi-dash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(newItem);
+
+            // 添加删除按钮事件
+            newItem.querySelector('.remove-price-range').addEventListener('click', removePriceRange);
+        }
+
+        // 添加品牌分析价格区间
+        function addPriceRangeBrand() {
+            const container = document.getElementById('price-ranges-brand');
+            const newItem = document.createElement('div');
+            newItem.className = 'price-range-item row mb-2';
+            newItem.innerHTML = `
+                <div class="col-5">
+                    <input type="number" class="form-control price-min" placeholder="最小值" min="0">
+                </div>
+                <div class="col-5">
+                    <input type="number" class="form-control price-max" placeholder="最大值" min="0">
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-danger remove-price-range">
+                        <i class="bi bi-dash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(newItem);
+
+            // 添加删除按钮事件
+            newItem.querySelector('.remove-price-range').addEventListener('click', removePriceRange);
+        }
+
+        // 删除价格区间
+        function removePriceRange() {
+            const item = this.closest('.price-range-item');
+            const container = item.parentElement;
+
+            // 如果只有一个价格区间，不允许删除
+            if (container.querySelectorAll('.price-range-item').length > 1) {
+                item.remove();
+            } else {
+                showAlert('至少需要保留一个价格区间。', 'warning');
+            }
+        }
+
+        // 分析市场数据
+        function analyzeMarket(event) {
+            event.preventDefault();
+            toggleLoading(true);
+
+            const form = document.getElementById('market-analysis-form');
+            const timePeriods = Array.from(form.querySelectorAll('input[name="time_periods"]:checked')).map(cb => cb.value);
+            const platforms = Array.from(form.querySelectorAll('input[name="platforms"]:checked')).map(cb => cb.value);
+
+            if (timePeriods.length === 0) {
+                showAlert('请选择至少一个时间段。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            if (platforms.length === 0) {
+                showAlert('请选择至少一个平台。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            fetch('/api/market_overview', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    time_periods: timePeriods,
+                    platforms: platforms
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showAlert(data.error, 'danger');
+                } else {
+                    showAlert('市场数据分析成功！');
+                    displayMarketResults(data, timePeriods, platforms);
+                }
+                toggleLoading(false);
+            })
+            .catch(error => {
+                console.error('Error analyzing market data:', error);
+                showAlert('市场数据分析失败，请重试。', 'danger');
+                toggleLoading(false);
+            });
+        }
+
+        // 显示市场分析结果
+        function displayMarketResults(data, timePeriods, platforms) {
+            const resultsContainer = document.getElementById('market-results');
+            const overviewList = document.getElementById('market-overview-list');
+            const changesList = document.getElementById('market-changes-list');
+
+            // 清空现有内容
+            overviewList.innerHTML = '';
+            changesList.innerHTML = '';
+
+            // 显示市场概览数据
+            timePeriods.forEach(time => {
+                if (data[time]) {
+                    // 各平台数据
+                    platforms.forEach(platform => {
+                        if (data[time][platform]) {
+                            const platformData = data[time][platform];
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>${time}</td>
+                                <td>${platform}</td>
+                                <td>${platformData.零售额.toLocaleString(undefined, {maximumFractionDigits: 2})}</td>
+                                <td>${platformData.零售量.toLocaleString()}</td>
+                                <td>${platformData.成交均价.toLocaleString(undefined, {maximumFractionDigits: 2})}</td>
+                            `;
+                            overviewList.appendChild(row);
+                        }
+                    });
+
+                    // 总计数据
+                    if (data[time]['总计']) {
+                        const totalData = data[time]['总计'];
+                        const row = document.createElement('tr');
+                        row.className = 'table-primary';
+                        row.innerHTML = `
+                            <td>${time}</td>
+                            <td><strong>总计</strong></td>
+                            <td><strong>${totalData.零售额.toLocaleString(undefined, {maximumFractionDigits: 2})}</strong></td>
+                            <td><strong>${totalData.零售量.toLocaleString()}</strong></td>
+                            <td><strong>${totalData.成交均价.toLocaleString(undefined, {maximumFractionDigits: 2})}</strong></td>
+                        `;
+                        overviewList.appendChild(row);
+                    }
+                }
+            });
+
+            // 显示同比变化数据
+            if (data['同比变化']) {
+                Object.entries(data['同比变化']).forEach(([timeRange, changes]) => {
+                    const [prevTime, currTime] = timeRange.split('_to_');
+
+                    Object.entries(changes).forEach(([platform, platformChanges]) => {
+                        const row = document.createElement('tr');
+                        const salesChange = platformChanges.零售额变化;
+                        const volumeChange = platformChanges.零售量变化;
+                        const priceChange = platformChanges.成交均价变化;
+
+                        row.innerHTML = `
+                            <td>${prevTime} → ${currTime}</td>
+                            <td>${platform}</td>
+                            <td class="${salesChange >= 0 ? 'text-success' : 'text-danger'}">
+                                ${salesChange >= 0 ? '+' : ''}${salesChange.toFixed(2)}%
+                            </td>
+                            <td class="${volumeChange >= 0 ? 'text-success' : 'text-danger'}">
+                                ${volumeChange >= 0 ? '+' : ''}${volumeChange.toFixed(2)}%
+                            </td>
+                            <td class="${priceChange >= 0 ? 'text-success' : 'text-danger'}">
+                                ${priceChange >= 0 ? '+' : ''}${priceChange.toFixed(2)}%
+                            </td>
+                        `;
+                        changesList.appendChild(row);
+                    });
+                });
+            }
+
+            // 创建图表
+            createSalesChart(data, timePeriods, platforms);
+            createVolumeChart(data, timePeriods, platforms);
+
+            // 显示结果容器
+            resultsContainer.classList.remove('d-none');
+        }
+
+        // 创建销售额图表
+        function createSalesChart(data, timePeriods, platforms) {
+            const ctx = document.getElementById('sales-chart').getContext('2d');
+            
+            // 准备数据
+            const chartData = {
+                labels: timePeriods.sort(),
+                datasets: []
+            };
+
+            // 为每个平台创建一个数据集
+            platforms.forEach((platform, index) => {
+                const platformData = {
+                    label: platform,
+                    data: [],
+                    borderColor: getColor(index),
+                    backgroundColor: getColor(index, 0.2),
+                    borderWidth: 2,
+                    tension: 0.1
+                };
+
+                // 获取每个时间段的数据
+                timePeriods.sort().forEach(time => {
+                    if (data[time] && data[time][platform]) {
+                        platformData.data.push(data[time][platform].零售额);
+                    } else {
+                        platformData.data.push(0);
+                    }
+                });
+
+                chartData.datasets.push(platformData);
+            });
+
+            // 添加总计数据集
+            const totalData = {
+                label: '总计',
+                data: [],
+                borderColor: getColor(platforms.length),
+                backgroundColor: getColor(platforms.length, 0.2),
+                borderWidth: 3,
+                tension: 0.1
+            };
+
+            timePeriods.sort().forEach(time => {
+                if (data[time] && data[time]['总计']) {
+                    totalData.data.push(data[time]['总计'].零售额);
+                } else {
+                    totalData.data.push(0);
+                }
+            });
+
+            chartData.datasets.push(totalData);
+
+            // 创建图表
+            if (window.salesChart) {
+                window.salesChart.destroy();
+            }
+
+            window.salesChart = new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '零售额趋势'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw.toLocaleString(undefined, {maximumFractionDigits: 2});
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 创建销售量图表
+        function createVolumeChart(data, timePeriods, platforms) {
+            const ctx = document.getElementById('volume-chart').getContext('2d');
+            
+            // 准备数据
+            const chartData = {
+                labels: timePeriods.sort(),
+                datasets: []
+            };
+
+            // 为每个平台创建一个数据集
+            platforms.forEach((platform, index) => {
+                const platformData = {
+                    label: platform,
+                    data: [],
+                    borderColor: getColor(index),
+                    backgroundColor: getColor(index, 0.2),
+                    borderWidth: 2,
+                    tension: 0.1
+                };
+
+                // 获取每个时间段的数据
+                timePeriods.sort().forEach(time => {
+                    if (data[time] && data[time][platform]) {
+                        platformData.data.push(data[time][platform].零售量);
+                    } else {
+                        platformData.data.push(0);
+                    }
+                });
+
+                chartData.datasets.push(platformData);
+            });
+
+            // 添加总计数据集
+            const totalData = {
+                label: '总计',
+                data: [],
+                borderColor: getColor(platforms.length),
+                backgroundColor: getColor(platforms.length, 0.2),
+                borderWidth: 3,
+                tension: 0.1
+            };
+
+            timePeriods.sort().forEach(time => {
+                if (data[time] && data[time]['总计']) {
+                    totalData.data.push(data[time]['总计'].零售量);
+                } else {
+                    totalData.data.push(0);
+                }
+            });
+
+            chartData.datasets.push(totalData);
+
+            // 创建图表
+            if (window.volumeChart) {
+                window.volumeChart.destroy();
+            }
+
+            window.volumeChart = new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '零售量趋势'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 分析价位段数据
+        function analyzePrice(event) {
+            event.preventDefault();
+            toggleLoading(true);
+
+            const form = document.getElementById('price-analysis-form');
+            const timePeriods = Array.from(form.querySelectorAll('input[name="time_periods"]:checked')).map(cb => cb.value);
+            const platforms = Array.from(form.querySelectorAll('input[name="platforms"]:checked')).map(cb => cb.value);
+            
+            // 获取价格区间
+            const priceRanges = [];
+            form.querySelectorAll('.price-range-item').forEach(item => {
+                const minInput = item.querySelector('.price-min');
+                const maxInput = item.querySelector('.price-max');
+                
+                if (minInput.value && maxInput.value) {
+                    priceRanges.push({
+                        min: parseFloat(minInput.value),
+                        max: parseFloat(maxInput.value)
+                    });
+                } else if (minInput.value) {
+                    priceRanges.push({
+                        min: parseFloat(minInput.value),
+                        max: 'max'
+                    });
+                }
+            });
+
+            if (timePeriods.length === 0) {
+                showAlert('请选择至少一个时间段。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            if (platforms.length === 0) {
+                showAlert('请选择至少一个平台。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            if (priceRanges.length === 0) {
+                showAlert('请设置至少一个价格区间。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            fetch('/api/price_range_analysis', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    time_periods: timePeriods,
+                    platforms: platforms,
+                    price_ranges: priceRanges
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showAlert(data.error, 'danger');
+                } else {
+                    showAlert('价位段分析成功！');
+                    displayPriceResults(data, timePeriods, platforms, priceRanges);
+                }
+                toggleLoading(false);
+            })
+            .catch(error => {
+                console.error('Error analyzing price data:', error);
+                showAlert('价位段分析失败，请重试。', 'danger');
+                toggleLoading(false);
+            });
+        }
+
+        // 显示价位段分析结果
+        function displayPriceResults(data, timePeriods, platforms, priceRanges) {
+            const resultsContainer = document.getElementById('price-results');
+            const platformTabs = document.getElementById('price-platform-tabs');
+            const platformContent = document.getElementById('price-platform-content');
+            const changesList = document.getElementById('price-changes-list');
+
+            // 清空现有内容
+            platformTabs.innerHTML = '';
+            platformContent.innerHTML = '';
+            changesList.innerHTML = '';
+
+            // 为每个平台创建标签页
+            const allPlatforms = [...platforms, '总计'];
+            allPlatforms.forEach((platform, index) => {
+                // 创建标签
+                const tabItem = document.createElement('li');
+                tabItem.className = 'nav-item';
+                tabItem.role = 'presentation';
+                tabItem.innerHTML = `
+                    <button class="nav-link ${index === 0 ? 'active' : ''}" id="price-platform-tab-${platform}" 
+                            data-bs-toggle="pill" data-bs-target="#price-platform-${platform}" type="button" role="tab">
+                        ${platform}
+                    </button>
+                `;
+                platformTabs.appendChild(tabItem);
+
+                // 创建内容
+                const contentDiv = document.createElement('div');
+                contentDiv.className = `tab-pane fade ${index === 0 ? 'show active' : ''}`;
+                contentDiv.id = `price-platform-${platform}`;
+                contentDiv.role = 'tabpanel';
+
+                // 为每个时间段创建图表容器
+                let contentHTML = '';
+                timePeriods.sort().forEach(time => {
+                    contentHTML += `
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="mb-3">${time} - ${platform}</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="chart-container">
+                                            <canvas id="price-sales-chart-${platform}-${time}"></canvas>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="chart-container">
+                                            <canvas id="price-volume-chart-${platform}-${time}"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                contentDiv.innerHTML = contentHTML;
+                platformContent.appendChild(contentDiv);
+            });
+
+            // 创建价位段图表
+            timePeriods.sort().forEach(time => {
+                allPlatforms.forEach(platform => {
+                    if (data[time] && data[time][platform]) {
+                        createPriceRangeChart(data, time, platform, priceRanges, 'sales');
+                        createPriceRangeChart(data, time, platform, priceRanges, 'volume');
+                    }
+                });
+            });
+
+            // 显示价位段占比变化
+            if (data['占比变化']) {
+                Object.entries(data['占比变化']).forEach(([timeRange, changes]) => {
+                    const [prevTime, currTime] = timeRange.split('_to_');
+
+                    Object.entries(changes).forEach(([platform, platformChanges]) => {
+                        Object.entries(platformChanges).forEach(([rangeName, rangeChanges]) => {
+                            const row = document.createElement('tr');
+                            const salesChange = rangeChanges['零售额占比变化'];
+                            const volumeChange = rangeChanges['零售量占比变化'];
+
+                            row.innerHTML = `
+                                <td>${prevTime} → ${currTime}</td>
+                                <td>${platform}</td>
+                                <td>${rangeName}</td>
+                                <td class="${salesChange >= 0 ? 'text-success' : 'text-danger'}">
+                                    ${salesChange >= 0 ? '+' : ''}${salesChange.toFixed(2)}%
+                                </td>
+                                <td class="${volumeChange >= 0 ? 'text-success' : 'text-danger'}">
+                                    ${volumeChange >= 0 ? '+' : ''}${volumeChange.toFixed(2)}%
+                                </td>
+                            `;
+                            changesList.appendChild(row);
+                        });
+                    });
+                });
+            }
+
+            // 显示结果容器
+            resultsContainer.classList.remove('d-none');
+        }
+
+        // 创建价位段图表
+        function createPriceRangeChart(data, time, platform, priceRanges, type) {
+            const chartId = `price-${type}-chart-${platform}-${time}`;
+            const ctx = document.getElementById(chartId);
+            if (!ctx) return;
+
+            const chartData = {
+                labels: priceRanges.map(range => `${range.min}-${range.max}`),
+                datasets: [{
+                    label: type === 'sales' ? '零售额占比' : '零售量占比',
+                    data: [],
+                    backgroundColor: priceRanges.map((_, i) => getColor(i, 0.7)),
+                    borderColor: priceRanges.map((_, i) => getColor(i)),
+                    borderWidth: 1
+                }]
+            };
+
+            // 获取数据
+            priceRanges.forEach((range, i) => {
+                const rangeName = `${range.min}-${range.max}`;
+                if (data[time][platform] && data[time][platform][rangeName]) {
+                    chartData.datasets[0].data.push(
+                        type === 'sales' ? 
+                        data[time][platform][rangeName]['零售额占比'] : 
+                        data[time][platform][rangeName]['零售量占比']
+                    );
+                } else {
+                    chartData.datasets[0].data.push(0);
+                }
+            });
+
+            // 创建图表
+            new Chart(ctx, {
+                type: 'pie',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: type === 'sales' ? '零售额占比' : '零售量占比'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.raw.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 分析品牌数据
+        function analyzeBrand(event) {
+            event.preventDefault();
+            toggleLoading(true);
+
+            const form = document.getElementById('brand-analysis-form');
+            const timePeriods = Array.from(form.querySelectorAll('input[name="time_periods"]:checked')).map(cb => cb.value);
+            const platforms = Array.from(form.querySelectorAll('input[name="platforms"]:checked')).map(cb => cb.value);
+            
+            // 获取价格区间（可选）
+            const priceRanges = [];
+            form.querySelectorAll('#price-ranges-brand .price-range-item').forEach(item => {
+                const minInput = item.querySelector('.price-min');
+                const maxInput = item.querySelector('.price-max');
+                
+                if (minInput.value && maxInput.value) {
+                    priceRanges.push({
+                        min: parseFloat(minInput.value),
+                        max: parseFloat(maxInput.value)
+                    });
+                } else if (minInput.value) {
+                    priceRanges.push({
+                        min: parseFloat(minInput.value),
+                        max: 'max'
+                    });
+                }
+            });
+
+            if (timePeriods.length === 0) {
+                showAlert('请选择至少一个时间段。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            if (platforms.length === 0) {
+                showAlert('请选择至少一个平台。', 'warning');
+                toggleLoading(false);
+                return;
+            }
+
+            fetch('/api/brand_analysis', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    time_periods: timePeriods,
+                    platforms: platforms,
+                    price_ranges: priceRanges
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showAlert(data.error, 'danger');
+                } else {
+                    showAlert('品牌分析成功！');
+                    displayBrandResults(data, timePeriods, platforms, priceRanges);
+                }
+                toggleLoading(false);
+            })
+            .catch(error => {
+                console.error('Error analyzing brand data:', error);
+                showAlert('品牌分析失败，请重试。', 'danger');
+                toggleLoading(false);
+            });
+        }
+
+        // 显示品牌分析结果
+        function displayBrandResults(data, timePeriods, platforms, priceRanges) {
+            const resultsContainer = document.getElementById('brand-results');
+            const platformTabs = document.getElementById('brand-platform-tabs');
+            const platformContent = document.getElementById('brand-platform-content');
+            const changesList = document.getElementById('brand-changes-list');
+            const priceTabs = document.getElementById('brand-price-tabs');
+            const priceContent = document.getElementById('brand-price-content');
+
+            // 清空现有内容
+            platformTabs.innerHTML = '';
+            platformContent.innerHTML = '';
+            changesList.innerHTML = '';
+            priceTabs.innerHTML = '';
+            priceContent.innerHTML = '';
+
+            // 为每个平台创建标签页
+            const allPlatforms = [...platforms, '总计'];
+            allPlatforms.forEach((platform, index) => {
+                // 创建标签
+                const tabItem = document.createElement('li');
+                tabItem.className = 'nav-item';
+                tabItem.role = 'presentation';
+                tabItem.innerHTML = `
+                    <button class="nav-link ${index === 0 ? 'active' : ''}" id="brand-platform-tab-${platform}" 
+                            data-bs-toggle="pill" data-bs-target="#brand-platform-${platform}" type="button" role="tab">
+                        ${platform}
+                    </button>
+                `;
+                platformTabs.appendChild(tabItem);
+
+                // 创建内容
+                const contentDiv = document.createElement('div');
+                contentDiv.className = `tab-pane fade ${index === 0 ? 'show active' : ''}`;
+                contentDiv.id = `brand-platform-${platform}`;
+                contentDiv.role = 'tabpanel';
+
+                // 为每个时间段创建图表容器
+                let contentHTML = '';
+                timePeriods.sort().forEach(time => {
+                    contentHTML += `
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="mb-3">${time} - ${platform}</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="chart-container">
+                                            <canvas id="brand-sales-chart-${platform}-${time}"></canvas>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="chart-container">
+                                            <canvas id="brand-volume-chart-${platform}-${time}"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                contentDiv.innerHTML = contentHTML;
+                platformContent.appendChild(contentDiv);
+            });
+
+            // 创建品牌图表
+            timePeriods.sort().forEach(time => {
+                allPlatforms.forEach(platform => {
+                    if (data[time] && data[time][platform]) {
+                        createBrandChart(data, time, platform, 'sales');
+                        createBrandChart(data, time, platform, 'volume');
+                    }
+                });
+            });
+
+            // 显示品牌占比变化
+            if (data['占比变化']) {
+                Object.entries(data['占比变化']).forEach(([timeRange, changes]) => {
+                    const [prevTime, currTime] = timeRange.split('_to_');
+
+                    Object.entries(changes).forEach(([platform, platformChanges]) => {
+                        if (!platform.endsWith('_价位段')) {
+                            Object.entries(platformChanges).forEach(([brand, brandChanges]) => {
+                                const row = document.createElement('tr');
+                                const salesChange = brandChanges['零售额占比变化'];
+                                const volumeChange = brandChanges['零售量占比变化'];
+
+                                row.innerHTML = `
+                                    <td>${prevTime} → ${currTime}</td>
+                                    <td>${platform}</td>
+                                    <td>${brand}</td>
+                                    <td class="${salesChange >= 0 ? 'text-success' : 'text-danger'}">
+                                        ${salesChange >= 0 ? '+' : ''}${salesChange.toFixed(2)}%
+                                    </td>
+                                    <td class="${volumeChange >= 0 ? 'text-success' : 'text-danger'}">
+                                        ${volumeChange >= 0 ? '+' : ''}${volumeChange.toFixed(2)}%
+                                    </td>
+                                `;
+                                changesList.appendChild(row);
+                            });
+                        }
+                    });
+                });
+            }
+
+            // 如果有价格区间，显示品牌价位段分析
+            if (priceRanges.length > 0) {
+                const priceRangeSection = document.getElementById('brand-price-section');
+                priceRangeSection.classList.remove('d-none');
+
+                // 为每个价格区间创建标签页
+                priceRanges.forEach((range, index) => {
+                    const rangeName = `${range.min}-${range.max}`;
+                    
+                    // 创建标签
+                    const tabItem = document.createElement('li');
+                    tabItem.className = 'nav-item';
+                    tabItem.role = 'presentation';
+                    tabItem.innerHTML = `
+                        <button class="nav-link ${index === 0 ? 'active' : ''}" id="brand-price-tab-${rangeName}" 
+                                data-bs-toggle="pill" data-bs-target="#brand-price-${rangeName}" type="button" role="tab">
+                            ${rangeName}
+                        </button>
+                    `;
+                    priceTabs.appendChild(tabItem);
+
+                    // 创建内容
+                    const contentDiv = document.createElement('div');
+                    contentDiv.className = `tab-pane fade ${index === 0 ? 'show active' : ''}`;
+                    contentDiv.id = `brand-price-${rangeName}`;
+                    contentDiv.role = 'tabpanel';
+
+                    // 为每个时间段和平台创建图表容器
+                    let contentHTML = '';
+                    timePeriods.sort().forEach(time => {
+                        allPlatforms.forEach(platform => {
+                            const priceKey = `${platform}_价位段`;
+                            if (data[time] && data[time][priceKey] && data[time][priceKey][rangeName]) {
+                                contentHTML += `
+                                    <div class="row mb-4">
+                                        <div class="col-12">
+                                            <h6 class="mb-3">${time} - ${platform} - ${rangeName}</h6>
+                                            <div class="chart-container">
+                                                <canvas id="brand-price-chart-${platform}-${time}-${rangeName}"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        });
+                    });
+
+                    contentDiv.innerHTML = contentHTML;
+                    priceContent.appendChild(contentDiv);
+                });
+
+                // 创建价位段品牌图表
+                timePeriods.sort().forEach(time => {
+                    allPlatforms.forEach(platform => {
+                        const priceKey = `${platform}_价位段`;
+                        if (data[time] && data[time][priceKey]) {
+                            priceRanges.forEach(range => {
+                                const rangeName = `${range.min}-${range.max}`;
+                                if (data[time][priceKey][rangeName]) {
+                                    createBrandPriceChart(data, time, platform, rangeName);
+                                }
+                            });
+                        }
+                    });
+                });
+
+                // 显示价位段品牌占比变化
+                if (data['占比变化']) {
+                    Object.entries(data['占比变化']).forEach(([timeRange, changes]) => {
+                        const [prevTime, currTime] = timeRange.split('_to_');
+
+                        Object.entries(changes).forEach(([platform, platformChanges]) => {
+                            if (platform.endsWith('_价位段')) {
+                                Object.entries(platformChanges).forEach(([rangeName, rangeChanges]) => {
+                                    Object.entries(rangeChanges).forEach(([brand, brandChanges]) => {
+                                        const row = document.createElement('tr');
+                                        const salesChange = brandChanges['零售额占比变化'];
+
+                                        row.innerHTML = `
+                                            <td>${prevTime} → ${currTime}</td>
+                                            <td>${platform.replace('_价位段', '')}</td>
+                                            <td>${brand} (${rangeName})</td>
+                                            <td class="${salesChange >= 0 ? 'text-success' : 'text-danger'}">
+                                                ${salesChange >= 0 ? '+' : ''}${salesChange.toFixed(2)}%
+                                            </td>
+                                            <td>-</td>
+                                        `;
+                                        changesList.appendChild(row);
+                                    });
+                                });
+                            }
+                        });
+                    });
+                }
+            } else {
+                const priceRangeSection = document.getElementById('brand-price-section');
+                priceRangeSection.classList.add('d-none');
+            }
+
+            // 显示结果容器
+            resultsContainer.classList.remove('d-none');
+        }
+
+        // 创建品牌图表
+        function createBrandChart(data, time, platform, type) {
+            const chartId = `brand-${type}-chart-${platform}-${time}`;
+            const ctx = document.getElementById(chartId);
+            if (!ctx) return;
+
+            const platformData = data[time][platform];
+            const brands = Object.keys(platformData);
+            const values = brands.map(brand => 
+                type === 'sales' ? platformData[brand]['零售额占比'] : platformData[brand]['零售量占比']
+            );
+
+            const chartData = {
+                labels: brands,
+                datasets: [{
+                    label: type === 'sales' ? '零售额占比' : '零售量占比',
+                    data: values,
+                    backgroundColor: brands.map((_, i) => getColor(i, 0.7)),
+                    borderColor: brands.map((_, i) => getColor(i)),
+                    borderWidth: 1
+                }]
+            };
+
+            // 创建图表
+            new Chart(ctx, {
+                type: 'pie',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: type === 'sales' ? '零售额占比' : '零售量占比'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.raw.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 创建价位段品牌图表
+        function createBrandPriceChart(data, time, platform, rangeName) {
+            const chartId = `brand-price-chart-${platform}-${time}-${rangeName}`;
+            const ctx = document.getElementById(chartId);
+            if (!ctx) return;
+
+            const priceKey = `${platform}_价位段`;
+            const rangeData = data[time][priceKey][rangeName];
+            const brands = Object.keys(rangeData);
+            const values = brands.map(brand => rangeData[brand]['零售额占比']);
+
+            const chartData = {
+                labels: brands,
+                datasets: [{
+                    label: '零售额占比',
+                    data: values,
+                    backgroundColor: brands.map((_, i) => getColor(i, 0.7)),
+                    borderColor: brands.map((_, i) => getColor(i)),
+                    borderWidth: 1
+                }]
+            };
+
+            // 创建图表
+            new Chart(ctx, {
+                type: 'pie',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `价格区间 ${rangeName} 品牌零售额占比`
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.raw.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 获取颜色
+        function getColor(index, alpha = 1) {
+            const colors = [
+                `rgba(255, 99, 132, ${alpha})`,
+                `rgba(54, 162, 235, ${alpha})`,
+                `rgba(255, 206, 86, ${alpha})`,
+                `rgba(75, 192, 192, ${alpha})`,
+                `rgba(153, 102, 255, ${alpha})`,
+                `rgba(255, 159, 64, ${alpha})`,
+                `rgba(199, 199, 199, ${alpha})`,
+                `rgba(83, 102, 255, ${alpha})`,
+                `rgba(40, 159, 64, ${alpha})`,
+                `rgba(210, 105, 30, ${alpha})`,
+                `rgba(128, 0, 128, ${alpha})`,
+                `rgba(0, 128, 128, ${alpha})`
+            ];
+            return colors[index % colors.length];
+        }
+    </script>
+</body>
+</html>
